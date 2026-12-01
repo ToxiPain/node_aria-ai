@@ -562,25 +562,23 @@ function isAuthorized(req) {
 function startSseResponse(res) {
   res.writeHead(200, {
     "content-type": "text/event-stream; charset=utf-8",
-    "cache-control": "no-cache, no-transform",
-    connection: "keep-alive",
-    "x-accel-buffering": "no",          // desactiva buffering en Nginx
+    "cache-control": "no-cache, no-store, no-transform",
+    "connection": "keep-alive",
+    "x-accel-buffering": "no",
     "access-control-allow-origin": "*",
+    "access-control-allow-methods": "GET,POST,PUT,DELETE,OPTIONS",
     "access-control-allow-headers":
       "content-type,authorization,x-api-key,x-client-id,cache-control,pragma",
   });
 
-  // Primer byte inmediato para que el cliente confirme la conexión
+  // Primer comentario SSE — confirma conexión sin romper el framing HTTP/2
   res.write(": aria-stream-start\n\n");
 
   function sendEvent(data) {
-    const line = `data: ${JSON.stringify(data)}\n\n`;
-    // Escribir directo al socket underlyingSocket evita el buffer de Node
-    if (res.socket && !res.socket.destroyed) {
-      res.socket.write(line);
-    } else {
-      res.write(line);
-    }
+    // Usar SOLO res.write() — res.socket.write() rompe el framing HTTP/2
+    try {
+      res.write(`data: ${JSON.stringify(data)}\n\n`);
+    } catch { /* cliente desconectado */ }
   }
 
   function end() {
