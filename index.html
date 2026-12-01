@@ -813,10 +813,12 @@ async function sendMsg() {
     const resp = await fetch(API + '/chat', {
       method: 'POST',
       headers: headers(),
+      cache: 'no-store',
       body: JSON.stringify(payload),
     });
 
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    if (!resp.body) throw new Error('El servidor no devolvió un stream legible (resp.body es null)');
 
     // Replace typing with real bubble
     typingDiv.remove();
