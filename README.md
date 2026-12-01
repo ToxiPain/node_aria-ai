@@ -18,13 +18,11 @@ Node Aria AI **no es oficial** y no requiere cuenta de pago ni API key de tercer
 ### Características
 
 - 👍 Fácil de usar e integrar
-- 📝 Chats distintos con ID único generado por Opera
-- 🧠 Memoria stateful integrada (historial configurable)
-- 📌 System prompt por chat o global
-- 🔄 Streaming SSE en tiempo real o respuesta completa (configurable por request)
-- 🛡️ Protección por API key opcional
-- 👥 Multi-cliente: varios usuarios independientes sobre la misma instancia
-- 🌐 CORS completo — accesible desde cualquier origen (navegador, bots, scripts)
+- 📝 Chats distintos con ID único
+- 🧠 Memoria stateful integrada 
+- 📌 System prompt por chat / global
+- 🔄 Streaming SSE en tiempo real / respuesta completa
+- 👥 Multi-cliente: varios usuarios independientes en misma instancia
 - 🟢 API en línea y funcionando
 - 🔁 Desarrollo activo
 
