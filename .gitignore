@@ -1,0 +1,39 @@
+# ── Dependencias ──────────────────────────────────────────────────────
+node_modules/
+
+# ── Datos de sesión y tokens (NUNCA subir a git) ──────────────────────
+token.txt
+aria-meta.json
+
+# ── Perfil de Opera (pesado, se regenera automáticamente) ─────────────
+.opera-cdp-profile/
+
+# ── Archivos de datos en tiempo de ejecución ──────────────────────────
+# Si quieres versionar chats y config, comenta estas líneas:
+chats.json
+admin.json
+
+# ── Archivos temporales del sistema ───────────────────────────────────
+*.tmp
+*.log
+*.bak
+
+# ── Sistema operativo ─────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ── Editores ──────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ── Variables de entorno ──────────────────────────────────────────────
+.env
+.env.*
+!.env.example
+
+# ── La carpeta web NO va al servidor VPS (solo GitHub Pages) ──────────
+# Descomenta si despliegas solo el backend en VPS y el front en GH Pages:
+# web/

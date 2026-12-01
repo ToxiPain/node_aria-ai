@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aria API — Panel</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --bg2: #181c27;
+      --bg3: #1f2435;
+      --border: #2a2f45;
+      --accent: #6366f1;
+      --accent2: #818cf8;
+      --green: #22c55e;
+      --red: #ef4444;
+      --yellow: #f59e0b;
+      --text: #e2e8f0;
+      --muted: #64748b;
+      --radius: 10px;
+      --font: 'Segoe UI', system-ui, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Top bar ── */
+    header {
+      background: var(--bg2);
+      border-bottom: 1px solid var(--border);
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      height: 56px;
+      flex-shrink: 0;
+    }
+    header h1 { font-size: 1.1rem; font-weight: 700; color: var(--accent2); }
+    header h1 span { color: var(--muted); font-weight: 400; }
+
+    .config-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto;
+      flex-wrap: wrap;
+    }
+    .config-row label { font-size: .78rem; color: var(--muted); }
+    .config-row input, .config-row select {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: .82rem;
+      outline: none;
+    }
+    .config-row input:focus, .config-row select:focus { border-color: var(--accent); }
+
+    #status-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: var(--muted);
+      flex-shrink: 0;
+    }
+    #status-dot.ok  { background: var(--green); }
+    #status-dot.err { background: var(--red); }
+
+    /* ── Layout ── */
+    .app {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    /* ── Sidebar ── */
+    aside {
+      background: var(--bg2);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .sidebar-nav {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+    }
+    .sidebar-nav button {
+      flex: 1;
+      background: none;
+      border: none;
+      color: var(--muted);
+      padding: 10px 4px;
+      font-size: .78rem;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: .15s;
+    }
+    .sidebar-nav button.active {
+      color: var(--accent2);
+      border-bottom-color: var(--accent);
+    }
+
+    .sidebar-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .sidebar-actions {
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* ── Chat item card ── */
+    .chat-item {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: .15s;
+      position: relative;
+    }
+    .chat-item:hover { border-color: var(--accent); }
+    .chat-item.active { border-color: var(--accent); background: #1e2545; }
+    .chat-item .chat-title {
+      font-size: .85rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 180px;
+    }
+    .chat-item .chat-meta {
+      font-size: .72rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .chat-item .del-btn {
+      position: absolute;
+      top: 8px; right: 8px;
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: .9rem;
+      opacity: 0;
+      transition: .15s;
+    }
+    .chat-item:hover .del-btn { opacity: 1; }
+    .chat-item .del-btn:hover { color: var(--red); }
+
+    /* ── Client item ── */
+    .client-item {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: .15s;
+    }
+    .client-item:hover { border-color: var(--accent); }
+    .client-item.active { border-color: var(--accent); }
+    .client-item .c-id { font-size: .85rem; font-weight: 600; }
+    .client-item .c-meta { font-size: .72rem; color: var(--muted); margin-top: 2px; }
+
+    /* ── Buttons ── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 7px;
+      border: none;
+      font-size: .82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: .15s;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent2); }
+    .btn-secondary { background: var(--bg3); color: var(--text); border: 1px solid var(--border); }
+    .btn-secondary:hover { border-color: var(--accent); }
+    .btn-danger { background: var(--red); color: #fff; }
+    .btn-danger:hover { opacity: .85; }
+    .btn-sm { padding: 5px 10px; font-size: .75rem; }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+
+    /* ── Main content ── */
+    main {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ── Tabs in main ── */
+    .main-tabs {
+      display: flex;
+      gap: 2px;
+      border-bottom: 1px solid var(--border);
+      padding: 0 16px;
+      background: var(--bg2);
+      flex-shrink: 0;
+    }
+    .main-tabs button {
+      background: none;
+      border: none;
+      color: var(--muted);
+      padding: 12px 16px;
+      font-size: .82rem;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: .15s;
+    }
+    .main-tabs button.active {
+      color: var(--accent2);
+      border-bottom-color: var(--accent);
+    }
+
+    /* ── Tab panels ── */
+    .tab-panel { display: none; flex: 1; overflow: hidden; flex-direction: column; }
+    .tab-panel.active { display: flex; }
+
+    /* ── Chat panel ── */
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .msg {
+      display: flex;
+      flex-direction: column;
+      max-width: 75%;
+    }
+    .msg.user { align-self: flex-end; align-items: flex-end; }
+    .msg.assistant { align-self: flex-start; align-items: flex-start; }
+
+    .msg-bubble {
+      padding: 11px 15px;
+      border-radius: 14px;
+      font-size: .88rem;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .msg.user .msg-bubble {
+      background: var(--accent);
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+    .msg.assistant .msg-bubble {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+    }
+    .msg-time {
+      font-size: .68rem;
+      color: var(--muted);
+      margin-top: 4px;
+      padding: 0 4px;
+    }
+
+    .typing-indicator {
+      display: inline-flex;
+      gap: 4px;
+      padding: 10px 15px;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      border-bottom-left-radius: 4px;
+    }
+    .typing-indicator span {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--muted);
+      animation: bounce 1.2s infinite;
+    }
+    .typing-indicator span:nth-child(2) { animation-delay: .2s; }
+    .typing-indicator span:nth-child(3) { animation-delay: .4s; }
+    @keyframes bounce {
+      0%, 60%, 100% { transform: translateY(0); }
+      30% { transform: translateY(-6px); }
+    }
+
+    .chat-input-row {
+      display: flex;
+      gap: 10px;
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      background: var(--bg2);
+      flex-shrink: 0;
+    }
+    #msg-input {
+      flex: 1;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: .88rem;
+      outline: none;
+      resize: none;
+      max-height: 120px;
+      line-height: 1.4;
+    }
+    #msg-input:focus { border-color: var(--accent); }
+
+    /* ── History panel ── */
+    .history-wrap {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+    }
+    .history-msg {
+      padding: 10px 14px;
+      border-radius: 8px;
+      margin-bottom: 8px;
+      font-size: .85rem;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .history-msg.user {
+      background: #1e2545;
+      border-left: 3px solid var(--accent);
+    }
+    .history-msg.assistant {
+      background: var(--bg3);
+      border-left: 3px solid var(--green);
+    }
+    .history-msg .role-label {
+      font-size: .7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    /* ── Info / Admin panel ── */
+    .info-wrap {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+    }
+    .card h3 {
+      font-size: .9rem;
+      font-weight: 700;
+      color: var(--accent2);
+      margin-bottom: 14px;
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 10px;
+    }
+    .info-kv {
+      background: var(--bg3);
+      border-radius: 7px;
+      padding: 10px 12px;
+    }
+    .info-kv .k { font-size: .72rem; color: var(--muted); margin-bottom: 3px; }
+    .info-kv .v { font-size: .9rem; font-weight: 600; }
+    .info-kv .v.ok  { color: var(--green); }
+    .info-kv .v.err { color: var(--red); }
+    .info-kv .v.warn { color: var(--yellow); }
+
+    .admin-form {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .form-group { display: flex; flex-direction: column; gap: 5px; }
+    .form-group label { font-size: .78rem; color: var(--muted); }
+    .form-group input, .form-group textarea, .form-group select {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 7px;
+      font-size: .85rem;
+      outline: none;
+      font-family: var(--font);
+    }
+    .form-group input:focus, .form-group textarea:focus { border-color: var(--accent); }
+    .form-group.full { grid-column: 1 / -1; }
+    .form-group textarea { resize: vertical; min-height: 80px; }
+
+    .save-row {
+      grid-column: 1 / -1;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    .save-msg { font-size: .8rem; color: var(--green); }
+
+    /* ── Empty state ── */
+    .empty {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      color: var(--muted);
+      font-size: .9rem;
+    }
+    .empty .icon { font-size: 2.5rem; }
+
+    /* ── Scrollbar ── */
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+
+    /* ── Toast ── */
+    #toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: .82rem;
+      display: none;
+      z-index: 999;
+    }
+    #toast.show { display: block; animation: fadeIn .2s; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  </style>
+</head>
+<body>
+
+<!-- ── HEADER ── -->
+<header>
+  <div id="status-dot" title="Estado de conexión"></div>
+  <h1>Aria <span>API Panel</span></h1>
+  <div class="config-row">
+    <label>API URL</label>
+    <input id="cfg-url" type="text" value="https://node-aria-ai.komodo-host.site" style="width:220px" />
+    <label>API Key</label>
+    <input id="cfg-key" type="text" value="aria-key-77216-94821" style="width:180px" />
+    <label>Cliente</label>
+    <input id="cfg-client" type="text" value="default" style="width:110px" />
+    <button class="btn btn-secondary btn-sm" onclick="checkHealth()">🔄 Conectar</button>
+  </div>
+</header>
+
+<!-- ── BODY ── -->
+<div class="app">
+
+  <!-- ── SIDEBAR ── -->
+  <aside>
+    <div class="sidebar-nav">
+      <button class="active" onclick="showSidebar('chats', this)">💬 Chats</button>
+      <button onclick="showSidebar('clients', this)">👥 Clientes</button>
+    </div>
+
+    <!-- Chats list -->
+    <div id="sb-chats" class="sidebar-content">
+      <div class="empty"><div class="icon">💬</div>No hay chats</div>
+    </div>
+
+    <!-- Clients list -->
+    <div id="sb-clients" class="sidebar-content" style="display:none">
+      <div class="empty"><div class="icon">👥</div>No hay clientes</div>
+    </div>
+
+    <div class="sidebar-actions">
+      <button class="btn btn-primary" onclick="newChat()">➕ Nuevo chat</button>
+      <button class="btn btn-secondary" onclick="refreshAll()">🔄 Actualizar</button>
+    </div>
+  </aside>
+
+  <!-- ── MAIN ── -->
+  <main>
+    <div class="main-tabs">
+      <button class="active" onclick="showTab('chat', this)">💬 Chat</button>
+      <button onclick="showTab('history', this)">📜 Historial</button>
+      <button onclick="showTab('info', this)">📊 Info</button>
+      <button onclick="showTab('admin', this)">⚙️ Admin</button>
+    </div>
+
+    <!-- ── CHAT TAB ── -->
+    <div id="tab-chat" class="tab-panel active">
+      <div id="messages" class="messages">
+        <div class="empty" id="chat-empty">
+          <div class="icon">🤖</div>
+          Selecciona un chat o crea uno nuevo
+        </div>
+      </div>
+      <div class="chat-input-row">
+        <textarea id="msg-input" rows="1" placeholder="Escribe un mensaje… (Enter para enviar, Shift+Enter para nueva línea)"></textarea>
+        <button class="btn btn-primary" id="send-btn" onclick="sendMsg()">Enviar ↑</button>
+      </div>
+    </div>
+
+    <!-- ── HISTORY TAB ── -->
+    <div id="tab-history" class="tab-panel">
+      <div class="history-wrap" id="history-wrap">
+        <div class="empty"><div class="icon">📜</div>Selecciona un chat para ver el historial</div>
+      </div>
+    </div>
+
+    <!-- ── INFO TAB ── -->
+    <div id="tab-info" class="tab-panel">
+      <div class="info-wrap" id="info-wrap">
+        <div class="card">
+          <h3>Estado del servicio</h3>
+          <div class="info-grid" id="info-grid">
+            <div class="info-kv"><div class="k">Conectado</div><div class="v">—</div></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Clientes registrados</h3>
+          <div class="info-grid" id="clients-grid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── ADMIN TAB ── -->
+    <div id="tab-admin" class="tab-panel">
+      <div class="info-wrap">
+        <div class="card">
+          <h3>Configuración del servidor</h3>
+          <div class="admin-form" id="admin-form">
+            <div class="form-group full">
+              <label>System Prompt (prompt de sistema global)</label>
+              <textarea id="adm-system" rows="3" placeholder="Ej: Eres un asistente útil…"></textarea>
+            </div>
+            <div class="form-group">
+              <label>Timezone</label>
+              <input id="adm-tz" type="text" placeholder="-06:00" />
+            </div>
+            <div class="form-group">
+              <label>UI Language</label>
+              <input id="adm-lang" type="text" placeholder="es_419" />
+            </div>
+            <div class="form-group">
+              <label>Renovar token (segundos antes)</label>
+              <input id="adm-refresh" type="number" min="10" />
+            </div>
+            <div class="form-group">
+              <label>Máx. historial por chat</label>
+              <input id="adm-maxhist" type="number" min="2" />
+            </div>
+            <div class="save-row">
+              <button class="btn btn-primary" onclick="saveAdmin()">💾 Guardar</button>
+              <button class="btn btn-secondary" onclick="forceRefreshToken()">🔑 Renovar token ahora</button>
+              <span id="adm-msg" class="save-msg"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ── STATE ──────────────────────────────────────────────────────────────
+let API = localStorage.getItem('aria_url') || 'https://node-aria-ai.komodo-host.site';
+let KEY = localStorage.getItem('aria_key') || 'aria-key-77216-94821';
+let CLIENT = localStorage.getItem('aria_client') || 'default';
+let activeChatId = null;
+let isStreaming = false;
+let isConnected = false;
+let currentSidebarTab = 'chats';
+
+// ── CONFIG INPUTS ──────────────────────────────────────────────────────
+const $url    = document.getElementById('cfg-url');
+const $key    = document.getElementById('cfg-key');
+const $client = document.getElementById('cfg-client');
+$url.value    = API;
+$key.value    = KEY;
+$client.value = CLIENT;
+
+[$url, $key, $client].forEach(el => el.addEventListener('change', () => {
+  API    = $url.value.trim().replace(/\/$/, '');
+  KEY    = $key.value.trim();
+  CLIENT = $client.value.trim() || 'default';
+  localStorage.setItem('aria_url', API);
+  localStorage.setItem('aria_key', KEY);
+  localStorage.setItem('aria_client', CLIENT);
+}));
+
+// ── HELPERS ───────────────────────────────────────────────────────────
+function headers(extra = {}) {
+  return { 'x-api-key': KEY, 'x-client-id': CLIENT, 'Content-Type': 'application/json', ...extra };
+}
+
+async function apiFetch(path, opts = {}) {
+  const { headers: optsHeaders, ...restOpts } = opts;
+  const r = await fetch(API + path, {
+    ...restOpts,
+    headers: { ...headers(), ...(optsHeaders || {}) },
+  });
+  if (!r.ok && r.headers.get('content-type')?.includes('json')) {
+    const err = await r.json();
+    throw new Error(err.error || `HTTP ${r.status}`);
+  }
+  return r;
+}
+
+function toast(msg, ms = 2500) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), ms);
+}
+
+function timeAgo(iso) {
+  const diff = Date.now() - new Date(iso).getTime();
+  if (diff < 60000) return 'justo ahora';
+  if (diff < 3600000) return `${Math.floor(diff/60000)}m`;
+  if (diff < 86400000) return `${Math.floor(diff/3600000)}h`;
+  return new Date(iso).toLocaleDateString('es');
+}
+
+function fmtTime(iso) {
+  if (!iso) return '';
+  return new Date(iso).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
+}
+
+// ── SIDEBAR TABS ──────────────────────────────────────────────────────
+function showSidebar(tab, btn) {
+  currentSidebarTab = tab;
+  document.querySelectorAll('.sidebar-nav button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('sb-chats').style.display   = tab === 'chats'   ? '' : 'none';
+  document.getElementById('sb-clients').style.display = tab === 'clients' ? '' : 'none';
+  if (tab === 'clients') loadClients();
+}
+
+// ── MAIN TABS ─────────────────────────────────────────────────────────
+function showTab(tab, btn) {
+  document.querySelectorAll('.main-tabs button').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-' + tab).classList.add('active');
+  if (tab === 'history') loadHistory();
+  if (tab === 'info')    loadInfo();
+  if (tab === 'admin')   loadAdmin();
+}
+
+// ── STATUS ────────────────────────────────────────────────────────────
+async function checkHealth() {
+  const dot = document.getElementById('status-dot');
+  dot.className = '';
+  try {
+    const r = await apiFetch('/health');
+    const d = await r.json();
+    dot.className = 'ok';
+    isConnected = true;
+    updateInfoGrid(d.auth);
+    toast('✅ Conectado a la API');
+    refreshAll();
+  } catch(e) {
+    dot.className = 'err';
+    isConnected = false;
+    toast('❌ ' + e.message, 4000);
+  }
+}
+
+// ── LOAD CHATS ────────────────────────────────────────────────────────
+let _chatsFailCount = 0;
+async function loadChats() {
+  if (!isConnected) return; // skip if server is not reachable
+  try {
+    const r = await apiFetch('/chats');
+    const d = await r.json();
+    _chatsFailCount = 0;
+    activeChatId = activeChatId || d.activeChatId;
+    renderChatList(d.chats || [], d.activeChatId);
+  } catch(e) {
+    _chatsFailCount++;
+    console.warn('loadChats:', e.message);
+  }
+}
+
+function renderChatList(chats, currentActive) {
+  const sb = document.getElementById('sb-chats');
+  if (!chats.length) {
+    sb.innerHTML = '<div class="empty"><div class="icon">💬</div>No hay chats</div>';
+    return;
+  }
+  sb.innerHTML = chats.slice().reverse().map(c => `
+    <div class="chat-item ${c.id === currentActive ? 'active' : ''}" onclick="selectChat('${c.id}')">
+      <div class="chat-title">${esc(c.title || 'Sin título')}</div>
+      <div class="chat-meta">${timeAgo(c.updatedAt)} · ${c.messages?.length || 0} msgs</div>
+      <button class="del-btn" onclick="event.stopPropagation(); deleteChat('${c.id}')" title="Eliminar">🗑</button>
+    </div>
+  `).join('');
+}
+
+// ── SELECT CHAT ───────────────────────────────────────────────────────
+async function selectChat(id) {
+  try {
+    activeChatId = id;
+    // Set active on server
+    await apiFetch('/chats/active', {
+      method: 'PUT',
+      body: JSON.stringify({ chatId: id, clientId: CLIENT }),
+    });
+
+    // Load messages
+    const r = await apiFetch(`/chats/${encodeURIComponent(id)}`);
+    const d = await r.json();
+    renderMessages(d.chat?.messages || []);
+    loadHistory(d.chat?.messages);
+
+    // Update sidebar highlight
+    document.querySelectorAll('.chat-item').forEach(el => {
+      el.classList.toggle('active', el.onclick.toString().includes(id));
+    });
+    loadChats();
+  } catch(e) {
+    toast('❌ ' + e.message, 4000);
+  }
+}
+
+function renderMessages(msgs) {
+  const box = document.getElementById('messages');
+  const empty = document.getElementById('chat-empty');
+  if (!msgs.length) {
+    box.innerHTML = '';
+    if (empty) box.appendChild(empty);
+    empty.style.display = '';
+    return;
+  }
+  if (empty) empty.style.display = 'none';
+  box.innerHTML = msgs.map(m => `
+    <div class="msg ${m.role}">
+      <div class="msg-bubble">${esc(m.content)}</div>
+      <div class="msg-time">${fmtTime(m.timestamp)}</div>
+    </div>
+  `).join('');
+  box.scrollTop = box.scrollHeight;
+}
+
+// ── SEND MESSAGE ──────────────────────────────────────────────────────
+async function sendMsg() {
+  const inp = document.getElementById('msg-input');
+  const query = inp.value.trim();
+  if (!query || isStreaming) return;
+  inp.value = '';
+  inp.style.height = '';
+
+  isStreaming = true;
+  document.getElementById('send-btn').disabled = true;
+
+  // Show user bubble
+  const box = document.getElementById('messages');
+  const empty = document.getElementById('chat-empty');
+  if (empty) empty.style.display = 'none';
+
+  const userBubble = document.createElement('div');
+  userBubble.className = 'msg user';
+  userBubble.innerHTML = `<div class="msg-bubble">${esc(query)}</div><div class="msg-time">${fmtTime(new Date().toISOString())}</div>`;
+  box.appendChild(userBubble);
+
+  // Typing indicator
+  const typingDiv = document.createElement('div');
+  typingDiv.className = 'msg assistant';
+  typingDiv.innerHTML = `<div class="typing-indicator"><span></span><span></span><span></span></div>`;
+  box.appendChild(typingDiv);
+  box.scrollTop = box.scrollHeight;
+
+  try {
+    const payload = {
+      message: query,
+      stream: true,
+      clientId: CLIENT,
+    };
+    if (activeChatId) payload.chatId = activeChatId;
+
+    const resp = await fetch(API + '/chat', {
+      method: 'POST',
+      headers: headers(),
+      body: JSON.stringify(payload),
+    });
+
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+
+    // Replace typing with real bubble
+    typingDiv.remove();
+    const asstDiv = document.createElement('div');
+    asstDiv.className = 'msg assistant';
+    const bubble = document.createElement('div');
+    bubble.className = 'msg-bubble';
+    asstDiv.appendChild(bubble);
+    box.appendChild(asstDiv);
+
+    // Read SSE stream
+    const reader = resp.body.getReader();
+    const dec = new TextDecoder();
+    let buf = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      const lines = buf.split('\n');
+      buf = lines.pop() ?? '';
+      for (const line of lines) {
+        const l = line.trim();
+        if (!l.startsWith('data:')) continue;
+        const json = l.slice(5).trim();
+        if (!json) continue;
+        try {
+          const ev = JSON.parse(json);
+          if (ev.delta) {
+            bubble.textContent += ev.delta;
+            box.scrollTop = box.scrollHeight;
+          }
+          if (ev.done && ev.conversationId) {
+            activeChatId = ev.conversationId;
+            asstDiv.insertAdjacentHTML('beforeend', `<div class="msg-time">${fmtTime(new Date().toISOString())}</div>`);
+          }
+          if (ev.error) {
+            bubble.textContent += `\n[Error: ${ev.error}]`;
+          }
+        } catch {}
+      }
+    }
+
+  } catch(e) {
+    typingDiv.remove();
+    toast('❌ ' + e.message, 4000);
+  } finally {
+    isStreaming = false;
+    document.getElementById('send-btn').disabled = false;
+    inp.focus();
+    loadChats();
+  }
+}
+
+// ── NEW CHAT ──────────────────────────────────────────────────────────
+async function newChat() {
+  try {
+    await apiFetch('/chats/new', {
+      method: 'POST',
+      body: JSON.stringify({ clientId: CLIENT }),
+    });
+    activeChatId = null;
+    document.getElementById('messages').innerHTML = `<div class="empty" id="chat-empty"><div class="icon">🤖</div>Chat nuevo listo. Escribe tu mensaje.</div>`;
+    document.getElementById('msg-input').focus();
+    loadChats();
+    toast('✅ Nuevo chat creado');
+  } catch(e) {
+    toast('❌ ' + e.message, 4000);
+  }
+}
+
+// ── DELETE CHAT ───────────────────────────────────────────────────────
+async function deleteChat(id) {
+  if (!confirm('¿Eliminar este chat?')) return;
+  try {
+    await apiFetch(`/chats/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    if (activeChatId === id) {
+      activeChatId = null;
+      document.getElementById('messages').innerHTML = `<div class="empty" id="chat-empty"><div class="icon">🤖</div>Selecciona un chat o crea uno nuevo</div>`;
+    }
+    loadChats();
+    toast('🗑 Chat eliminado');
+  } catch(e) {
+    toast('❌ ' + e.message, 4000);
+  }
+}
+
+// ── HISTORY ───────────────────────────────────────────────────────────
+async function loadHistory(msgs) {
+  if (!msgs && activeChatId) {
+    try {
+      const r = await apiFetch(`/chats/${encodeURIComponent(activeChatId)}`);
+      const d = await r.json();
+      msgs = d.chat?.messages || [];
+    } catch { msgs = []; }
+  }
+  msgs = msgs || [];
+  const wrap = document.getElementById('history-wrap');
+  if (!msgs.length) {
+    wrap.innerHTML = '<div class="empty"><div class="icon">📜</div>No hay mensajes en este chat</div>';
+    return;
+  }
+  wrap.innerHTML = msgs.map(m => `
+    <div class="history-msg ${m.role}">
+      <div class="role-label">${m.role === 'user' ? '👤 Usuario' : '🤖 Aria'} · ${fmtTime(m.timestamp)}</div>
+      ${esc(m.content)}
+    </div>
+  `).join('');
+}
+
+// ── INFO ──────────────────────────────────────────────────────────────
+async function loadInfo() {
+  try {
+    const [hr, cr] = await Promise.all([
+      apiFetch('/health').then(r => r.json()),
+      apiFetch('/clients').then(r => r.json()),
+    ]);
+    updateInfoGrid(hr.auth);
+    renderClientsGrid(cr.clients || []);
+  } catch(e) {
+    console.warn('loadInfo:', e.message);
+  }
+}
+
+function updateInfoGrid(auth = {}) {
+  const grid = document.getElementById('info-grid');
+  const sr = auth.secondsRemaining;
+  const mins = sr != null ? Math.floor(sr / 60) + 'm ' + (sr % 60) + 's' : '—';
+  grid.innerHTML = `
+    <div class="info-kv"><div class="k">Token presente</div><div class="v ${auth.hasToken ? 'ok' : 'err'}">${auth.hasToken ? '✅ Sí' : '❌ No'}</div></div>
+    <div class="info-kv"><div class="k">Por vencer</div><div class="v ${auth.expiringSoon ? 'warn' : 'ok'}">${auth.expiringSoon ? '⚠️ Pronto' : '✅ OK'}</div></div>
+    <div class="info-kv"><div class="k">Expira en</div><div class="v">${mins}</div></div>
+    <div class="info-kv"><div class="k">UID</div><div class="v">${auth.uid || '—'}</div></div>
+    <div class="info-kv"><div class="k">Expira el</div><div class="v" style="font-size:.78rem">${auth.expiresAt ? new Date(auth.expiresAt).toLocaleString('es') : '—'}</div></div>
+  `;
+}
+
+function renderClientsGrid(clients) {
+  const grid = document.getElementById('clients-grid');
+  if (!clients.length) {
+    grid.innerHTML = '<div style="color:var(--muted);font-size:.82rem">Sin clientes</div>';
+    return;
+  }
+  grid.innerHTML = clients.map(c => `
+    <div class="info-kv">
+      <div class="k">🧑 ${esc(c.clientId)}</div>
+      <div class="v">${c.totalChats} chats</div>
+      <div class="k" style="margin-top:4px">Activo: ${esc(c.activeChatId || 'ninguno')}</div>
+    </div>
+  `).join('');
+}
+
+// ── CLIENTS ───────────────────────────────────────────────────────────
+async function loadClients() {
+  try {
+    const r = await apiFetch('/clients');
+    const d = await r.json();
+    const sb = document.getElementById('sb-clients');
+    const clients = d.clients || [];
+    if (!clients.length) {
+      sb.innerHTML = '<div class="empty"><div class="icon">👥</div>No hay clientes</div>';
+      return;
+    }
+    sb.innerHTML = clients.map(c => `
+      <div class="client-item ${c.clientId === CLIENT ? 'active' : ''}" onclick="switchClient('${c.clientId}')">
+        <div class="c-id">🧑 ${esc(c.clientId)}</div>
+        <div class="c-meta">${c.totalChats} chats · activo: ${esc(c.activeChatId || 'ninguno')}</div>
+      </div>
+    `).join('');
+  } catch(e) {
+    console.warn('loadClients:', e.message);
+  }
+}
+
+function switchClient(id) {
+  CLIENT = id;
+  $client.value = id;
+  localStorage.setItem('aria_client', id);
+  activeChatId = null;
+  document.getElementById('messages').innerHTML = `<div class="empty" id="chat-empty"><div class="icon">🤖</div>Selecciona un chat o crea uno nuevo</div>`;
+  loadChats();
+  loadClients();
+  toast(`👤 Cambiado a cliente: ${id}`);
+}
+
+// ── ADMIN ─────────────────────────────────────────────────────────────
+async function loadAdmin() {
+  try {
+    const r = await apiFetch('/admin');
+    const { admin } = await r.json();
+    document.getElementById('adm-system').value  = admin.systemPrompt || '';
+    document.getElementById('adm-tz').value      = admin.timezone || '';
+    document.getElementById('adm-lang').value    = admin.uiLanguage || '';
+    document.getElementById('adm-refresh').value = admin.refreshBeforeSec ?? 60;
+    document.getElementById('adm-maxhist').value = admin.maxHistoryPerChat ?? 50;
+  } catch(e) {
+    toast('❌ ' + e.message, 4000);
+  }
+}
+
+async function saveAdmin() {
+  const patch = {
+    systemPrompt:    document.getElementById('adm-system').value,
+    timezone:        document.getElementById('adm-tz').value,
+    uiLanguage:      document.getElementById('adm-lang').value,
+    refreshBeforeSec: Number(document.getElementById('adm-refresh').value),
+    maxHistoryPerChat: Number(document.getElementById('adm-maxhist').value),
+  };
+  try {
+    await apiFetch('/admin', { method: 'PUT', body: JSON.stringify(patch) });
+    const msg = document.getElementById('adm-msg');
+    msg.textContent = '✅ Guardado';
+    setTimeout(() => msg.textContent = '', 2000);
+  } catch(e) {
+    toast('❌ ' + e.message, 4000);
+  }
+}
+
+async function forceRefreshToken() {
+  try {
+    toast('🔄 Renovando token (puede tardar ~30s)…', 30000);
+    await apiFetch('/auth/refresh', { method: 'POST' });
+    toast('✅ Token renovado exitosamente');
+  } catch(e) {
+    toast('❌ ' + e.message, 5000);
+  }
+}
+
+// ── UTILS ─────────────────────────────────────────────────────────────
+function esc(s) {
+  return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function refreshAll() {
+  loadChats();
+  if (currentSidebarTab === 'clients') loadClients();
+}
+
+// ── KEYBOARD ──────────────────────────────────────────────────────────
+const msgInput = document.getElementById('msg-input');
+msgInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMsg();
+  }
+});
+msgInput.addEventListener('input', () => {
+  msgInput.style.height = '';
+  msgInput.style.height = Math.min(msgInput.scrollHeight, 120) + 'px';
+});
+
+// ── INIT ──────────────────────────────────────────────────────────────
+checkHealth();
+setInterval(checkHealth, 60000);
+</script>
+</body>
+</html>
