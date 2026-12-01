@@ -2,47 +2,50 @@
 
 [![API](https://img.shields.io/badge/API-REST%20%2B%20SSE-6366f1?style=flat-square)](https://node-aria-ai.komodo-host.site/health)
 [![Status](https://img.shields.io/badge/status-stable-22BC18?style=flat-square)](https://node-aria-ai.komodo-host.site)
-[![Node](https://img.shields.io/badge/runtime-Node.js%20ESM-339933?style=flat-square)](https://nodejs.org)
+[![Node](https://img.shields.io/badge/runtime-Node.js%2018%2B%20ESM-339933?style=flat-square)](https://nodejs.org)
 [![License](https://img.shields.io/badge/license-private-red?style=flat-square)]()
 
-Node Aria AI es un wrapper API REST sobre la IA de Opera (Aria), que maneja sus funciones de chat mediante endpoints HTTP simples con soporte de streaming en tiempo real. Tiene gestión de tokens JWT automáticamente, con memoria por chat que mantiene historial de conversaciones por cliente, y permite múltiples usuarios independientes con sobre una sola instancia permitiendo contextos de conversación separados.
+Node Aria AI es un wrapper API REST sobre la IA de Opera (Aria). Maneja sus funciones de chat mediante endpoints HTTP simples con soporte de streaming SSE en tiempo real. Gestiona tokens JWT automáticamente, mantiene historial de conversaciones por cliente, y permite múltiples usuarios independientes sobre una sola instancia con contextos de conversación aislados.
 
 ---
 
-### Información:
-* **Node Aria AI no es oficial, por lo que no requiere cuenta de pago ni API key de terceros. El token se obtiene automáticamente desde Opera mediante CDP (Chronium Dev. Protocol) en segundo plano usando Xvfb. Inyectando tokens que se renuevan en cada sesión antes de que expire. Crea IDs unicos para cada chat para manejar aisladamente cada conversación**
+### Cómo funciona
+
+Node Aria AI **no es oficial** y no requiere cuenta de pago ni API key de terceros. El token se obtiene automáticamente desde Opera mediante CDP (Chromium DevTools Protocol) en segundo plano usando Xvfb. Los tokens se renuevan automáticamente antes de que expiren. Cada chat recibe un ID único generado por el propio servidor de Opera para mantener conversaciones aisladas.
 
 ---
 
-### Características:
+### Características
 
-- 👍 Facil de usar e integrar.
-- 📝 Chats distintos con ID único.
-- 🧠 Memoria Stateful integrada.
-- 📌 System prompt por chat / global.
-- 🟢 API En linea funcionando.
+- 👍 Fácil de usar e integrar
+- 📝 Chats distintos con ID único generado por Opera
+- 🧠 Memoria stateful integrada (historial configurable)
+- 📌 System prompt por chat o global
+- 🔄 Streaming SSE en tiempo real o respuesta completa (configurable por request)
+- 🛡️ Protección por API key opcional
+- 👥 Multi-cliente: varios usuarios independientes sobre la misma instancia
+- 🌐 CORS completo — accesible desde cualquier origen (navegador, bots, scripts)
+- 🟢 API en línea y funcionando
 - 🔁 Desarrollo activo
 
 ---
 
-### Proximamente:
+### Próximamente
 
-- 🌐 Acceso full de IA a contenido web.
-- 📎 Adjuntar archivos/imagenes en peticiones
+- 🌐 Acceso full de IA a contenido web
+- 📎 Adjuntar archivos/imágenes en peticiones
 - 💡 Acciones de sugerencia de la IA
 
 ---
 
-### Instalación (Servicio):
+### Instalación
 
-**Requisitos:**
+**Requisitos — Node.js 18+ y Opera:**
 ```bash
-# Node.js 18+ y Opera instalado
 apt update && apt install -y wget apt-transport-https gnupg ca-certificates
 wget -qO- https://deb.opera.com/archive.key | gpg --dearmor -o /usr/share/keyrings/opera-browser.gpg
 echo "deb [signed-by=/usr/share/keyrings/opera-browser.gpg] https://deb.opera.com/opera-stable/ stable non-free" > /etc/apt/sources.list.d/opera-stable.list
 apt update && apt install -y opera-stable
-which opera
 ```
 
 **Clonar y arrancar:**
@@ -52,7 +55,7 @@ cd aria-api
 ARIA_API_KEY=aria-key-77216-94821 node index.js
 ```
 
-**Con PM2 (recomendado):**
+**Con PM2 (recomendado para producción):**
 ```bash
 pm2 start index.js --name aria-api
 pm2 save
@@ -60,39 +63,74 @@ pm2 save
 
 ---
 
-### Variables de entorno:
+### Variables de entorno
 
 | Variable | Descripción | Default |
-|----------|-------------|---------|
-| `ARIA_API_KEY` | Clave para proteger la API | `""` (sin auth) |
-| `PORT` | Puerto del servidor | `3000` |
+|---|---|---|
+| `ARIA_API_KEY` | Clave para proteger todos los endpoints | `""` (sin auth) |
+| `PORT` | Puerto del servidor HTTP | `3000` |
 | `HOST` | IP de escucha | `0.0.0.0` |
-| `OPERA_EXE` | Ruta a Opera | auto-detectado |
-| `TOKEN_TIMEOUT_MS` | Timeout captura de token | `120000` |
+| `OPERA_EXE` | Ruta al ejecutable de Opera | auto-detectado |
+| `TOKEN_TIMEOUT_MS` | Timeout para captura del token (ms) | `120000` |
+| `ARIA_CHAT_ENDPOINT` | Endpoint de la API de Opera | interno |
 | `ARIA_ENCRYPTION_KEY` | Clave de cifrado manual | auto-capturado |
 
 ---
 
-### Endpoints (API):
+### Configuración por defecto (admin.json)
 
-| Método | Ruta | Descripción |
-|--------|------|-------------|
-| `GET` | `/health` | Estado del servicio y token |
-| `GET` | `/auth/status` | Info detallada del JWT |
-| `POST` | `/auth/refresh` | Fuerza renovación del token |
-| `GET` | `/admin` | Leer configuración del servidor |
-| `PUT` | `/admin` | Actualizar configuración |
-| `GET` | `/clients` | Listar todos los clientes |
-| `GET` | `/chats` | Listar chats del cliente actual |
-| `POST` | `/chats/new` | Crear nuevo chat |
-| `GET` | `/chats/:id` | Obtener chat con historial |
-| `DELETE` | `/chats/:id` | Eliminar chat |
-| `PUT` | `/chats/active` | Cambiar chat activo |
-| `POST` | `/chat` | **Enviar mensaje (normal o stream)** |
+| Campo | Descripción | Default |
+|---|---|---|
+| `systemPrompt` | Prompt de sistema global para todos los chats | `""` |
+| `timezone` | Zona horaria enviada a Opera | `"-06:00"` |
+| `uiLanguage` | Idioma de la interfaz de Opera | `"es_419"` |
+| `refreshBeforeSec` | Segundos antes de expiración para renovar el token | `60` |
+| `maxHistoryPerChat` | Máximo de intercambios guardados por chat | `50` |
+| `defaultClientId` | Cliente usado si no se especifica ninguno | `"default"` |
 
 ---
 
-### Ejemplo de uso (API):
+### Endpoints
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| `GET` | `/health` | Estado del servidor y del token JWT |
+| `GET` | `/auth/status` | Info detallada del JWT (expiración, uid, etc.) |
+| `POST` | `/auth/refresh` | Fuerza renovación inmediata del token |
+| `GET` | `/admin` | Leer configuración global del servidor |
+| `PUT` | `/admin` | Actualizar configuración global |
+| `GET` | `/clients` | Listar todos los clientes registrados |
+| `GET` | `/chats` | Listar chats del cliente actual |
+| `POST` | `/chats/new` | Crear un chat nuevo |
+| `GET` | `/chats/:id` | Obtener chat con historial completo |
+| `DELETE` | `/chats/:id` | Eliminar un chat |
+| `PUT` | `/chats/active` | Cambiar el chat activo del cliente |
+| `POST` | `/chat` | **Enviar mensaje — normal o streaming** |
+
+#### Headers comunes
+
+| Header | Descripción |
+|---|---|
+| `x-api-key` | API key de autenticación |
+| `x-client-id` | ID del cliente (opcional, default: `"default"`) |
+| `Content-Type` | `application/json` en requests con body |
+
+---
+
+### POST /chat — campos del body
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `message` | `string` | Mensaje a enviar. También acepta `query` o `prompt` |
+| `stream` | `boolean` | `true` → SSE en tiempo real · `false` → respuesta completa JSON. Default: `false` |
+| `clientId` | `string` | ID del cliente (alternativa al header `x-client-id`) |
+| `chatId` | `string` | ID del chat al que continuar. Si se omite usa el chat activo |
+| `newChat` | `boolean` | `true` → ignora el chat activo y crea uno nuevo |
+| `systemPrompt` | `string` | System prompt solo para este chat (solo aplicado al primer mensaje) |
+
+---
+
+### Ejemplos de uso (curl)
 
 **Health check:**
 ```bash
@@ -100,24 +138,24 @@ curl -s -H "x-api-key: aria-key-77216-94821" \
   https://node-aria-ai.komodo-host.site/health
 ```
 
-**Enviar mensaje (respuesta completa):**
+**Enviar mensaje — respuesta completa:**
 ```bash
 curl -s -X POST \
   -H "x-api-key: aria-key-77216-94821" \
   -H "Content-Type: application/json" \
-  -d '{"message": "¿Qué es la inteligencia artificial?"}' \
+  -d '{"message": "¿Qué es la inteligencia artificial?", "stream": false}' \
   https://node-aria-ai.komodo-host.site/chat
 ```
 
-**Enviar mensaje con streaming (letras en tiempo real):**
+**Enviar mensaje — streaming SSE en tiempo real:**
 ```bash
+# El flag -N desactiva el buffer de curl para ver el stream letra a letra
 curl -s -N -X POST \
   -H "x-api-key: aria-key-77216-94821" \
   -H "Content-Type: application/json" \
   -d '{"message": "Explícame la IA", "stream": true}' \
   https://node-aria-ai.komodo-host.site/chat
 ```
-> El flag `-N` desactiva el buffer de curl para ver el stream en tiempo real.
 
 **Nuevo chat con system prompt:**
 ```bash
@@ -138,6 +176,23 @@ curl -s -X POST \
   https://node-aria-ai.komodo-host.site/chat
 ```
 
+**Iniciar chat nuevo ignorando el activo:**
+```bash
+curl -s -X POST \
+  -H "x-api-key: aria-key-77216-94821" \
+  -H "Content-Type: application/json" \
+  -d '{"message": "Hola, empecemos desde cero", "newChat": true}' \
+  https://node-aria-ai.komodo-host.site/chat
+```
+
+**Ver chats de un cliente:**
+```bash
+curl -s \
+  -H "x-api-key: aria-key-77216-94821" \
+  -H "x-client-id: mi-bot" \
+  https://node-aria-ai.komodo-host.site/chats
+```
+
 **Eliminar un chat:**
 ```bash
 curl -s -X DELETE \
@@ -154,31 +209,54 @@ curl -s -X PUT \
   https://node-aria-ai.komodo-host.site/admin
 ```
 
+**Forzar renovación del token:**
+```bash
+curl -s -X POST \
+  -H "x-api-key: aria-key-77216-94821" \
+  https://node-aria-ai.komodo-host.site/auth/refresh
+```
+
 ---
 
-### Uso desde Windows (PowerShell):
+### Uso desde Windows (PowerShell)
 
-**Enviar mensaje:**
+**Enviar mensaje (respuesta completa):**
 ```powershell
-$body = @{ message = "Hola, ¿cómo estás?" } | ConvertTo-Json
+$body = @{ message = "Hola, ¿cómo estás?"; stream = $false } | ConvertTo-Json
 Invoke-RestMethod -Method POST `
   -Uri "https://node-aria-ai.komodo-host.site/chat" `
-  -Headers @{"x-api-key"="aria-key-77216-94821"; "Content-Type"="application/json"} `
+  -Headers @{ "x-api-key" = "aria-key-77216-94821"; "Content-Type" = "application/json" } `
   -Body $body
 ```
 
-**Nuevo chat con identidad:**
+**Nuevo chat con identidad y system prompt:**
 ```powershell
 $body = @{ clientId = "mi-bot"; systemPrompt = "Eres un asistente técnico." } | ConvertTo-Json
 Invoke-RestMethod -Method POST `
   -Uri "https://node-aria-ai.komodo-host.site/chats/new" `
-  -Headers @{"x-api-key"="aria-key-77216-94821"; "Content-Type"="application/json"} `
+  -Headers @{ "x-api-key" = "aria-key-77216-94821"; "Content-Type" = "application/json" } `
   -Body $body
 ```
 
 ---
 
-### Respuesta del streaming (SSE):
+### Respuesta de /chat sin streaming (`stream: false`)
+
+```json
+{
+  "ok": true,
+  "clientId": "default",
+  "conversationId": "conv_abc123",
+  "reply": "La inteligencia artificial es...",
+  "chat": {
+    "id": "conv_abc123",
+    "title": "¿Qué es la inteligencia artificial?",
+    "messages": [...]
+  }
+}
+```
+
+### Respuesta de /chat con streaming (`stream: true`) — SSE
 
 ```
 : aria-stream-start
@@ -189,30 +267,74 @@ data: {"delta":"inteligencia "}
 
 data: {"delta":"artificial "}
 
-data: {"done":true,"ok":true,"clientId":"default","conversationId":"conv_abc","reply":"La inteligencia artificial..."}
+data: {"done":true,"ok":true,"clientId":"default","conversationId":"conv_abc123","reply":"La inteligencia artificial..."}
+```
+
+Cada `data:` es un objeto JSON. Campos posibles:
+
+| Campo | Cuándo aparece | Descripción |
+|---|---|---|
+| `delta` | Durante el stream | Fragmento de texto de la respuesta |
+| `done` | Al finalizar | `true` cuando el stream termina |
+| `conversationId` | En el evento `done` | ID del chat creado o continuado |
+| `reply` | En el evento `done` | Respuesta completa ensamblada |
+| `error` | Si hay error | Mensaje de error del servidor |
+
+> **Nota CORS:** el servidor incluye `Access-Control-Allow-Headers: cache-control, pragma` para compatibilidad total con navegadores y GitHub Pages.
+
+---
+
+### Bot de consola (Windows)
+
+El proyecto incluye `bot.js`, un cliente de consola interactivo para probar la API directamente desde Windows sin escribir curl. Solo requiere Node.js 18+, sin dependencias externas.
+
+**Arrancar:**
+```
+node bot.js
+```
+
+**Comandos disponibles dentro del bot:**
+
+| Comando | Descripción |
+|---|---|
+| `/nuevo` | Empezar un chat nuevo |
+| `/chats` | Ver todos los chats guardados del cliente |
+| `/id` | Ver el ID del chat activo |
+| `/stream` | Alternar streaming ON/OFF por request |
+| `/ayuda` | Mostrar ayuda |
+| `/salir` | Cerrar el bot |
+
+> El modo stream es **local al bot** — solo cambia cómo ese proceso hace el fetch. No afecta al servidor ni a otros clientes. Se puede cambiar en caliente sin reiniciar.
+
+Configuración en las primeras líneas de `bot.js`:
+```js
+const API_URL   = "https://node-aria-ai.komodo-host.site";
+const API_KEY   = "aria-key-77216-94821";
+const CLIENT_ID = "test-bot";
 ```
 
 ---
 
-### Archivos de datos:
+### Panel web
+
+El proyecto incluye `index.html`: un panel visual de una sola página alojado en **GitHub Pages**. Permite gestionar chats, clientes, historial, configuración del servidor y hablar con Aria directamente desde el navegador con soporte de streaming real.
+
+---
+
+### Archivos de datos
 
 | Archivo | Descripción |
-|---------|-------------|
+|---|---|
 | `token.txt` | JWT Bearer capturado de Opera |
 | `aria-meta.json` | Clave de cifrado capturada |
-| `admin.json` | Configuración del servidor |
+| `admin.json` | Configuración global del servidor |
 | `chats.json` | Historial de chats y clientes |
 | `.opera-cdp-profile/` | Perfil de Opera para CDP |
 
 ---
 
-### Panel web:
+### Disclaimer
 
-El proyecto incluye una visualización web: `index.html` con un panel visual de una sola página en **GitHub Pages**. Permite gestionar chats, clientes, historial, configuración del servidor y hablar con la IA directamente desde el navegador.
-
----
-
-### Disclaimer:
 Este proyecto no es oficial de Opera ni está afiliado con Opera Software. Aria es un producto de Opera. El uso de métodos no oficiales de acceso puede estar sujeto a restricciones. El uso de esta herramienta es bajo tu propia responsabilidad.
 
 ---
